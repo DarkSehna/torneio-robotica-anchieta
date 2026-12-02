@@ -72,11 +72,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const btnExportJSON = document.getElementById('btnExportJSON');
   const btnClearHistory = document.getElementById('btnClearHistory');
 
-  // Estado Geral da Bateria Atual
+  // Estado Geral da Bateria Atual (Inicia neutro até carregar equipes reais do D1)
   const sessionState = {
-    teamId: 'EQ-01',
-    teamName: 'Anchieta1',
-    schoolName: 'Colégio Anchieta',
+    teamId: '',
+    teamName: '--',
+    schoolName: 'Nenhuma equipe cadastrada',
     category: (window.REGRAS_TORNEIO?.categoriaUnica ? (window.REGRAS_TORNEIO.nomeCategoriaUnica || 'Categoria Única') : 'LEGO / Educacional'),
     round: 'Round 1',
     fouls: 0,
@@ -438,23 +438,34 @@ document.addEventListener('DOMContentLoaded', async () => {
       saveArenaQueue();
     }
 
+    // Avança estritamente em ordem sequencial do round ativo (sem voltar para o início)
     let next = null;
-    if (curIdx !== -1 && curIdx + 1 < q.length) {
-      next = q.slice(curIdx + 1).find(t => !t.completed);
-    }
-    if (!next) {
-      next = q.find(t => !t.completed && (t.name || '').toLowerCase() !== curName);
+    if (curIdx === -1) {
+      next = q.find(t => !t.completed) || q[0];
+    } else if (curIdx + 1 < q.length) {
+      next = q.slice(curIdx + 1).find(t => !t.completed) || null;
     }
 
     if (!next) {
       if (queueAptitudeWarning) {
-        queueAptitudeWarning.innerHTML = `🏁 <strong>Fim da Fila:</strong> Todas as equipes de <em>${sessionState.round}</em> já correram!`;
+        queueAptitudeWarning.innerHTML = `🏁 <strong>Fim da Fila:</strong> Todas as equipes de <em>${sessionState.round}</em> já foram chamadas!`;
         queueAptitudeWarning.style.display = 'block';
         queueAptitudeWarning.style.background = '#EFF6FF';
         queueAptitudeWarning.style.borderColor = '#93C5FD';
         queueAptitudeWarning.style.color = '#1D4ED8';
       }
       return;
+    }
+
+    // Reseta cronômetro para a próxima equipe se não estiver rodando
+    if (sessionState.status !== 'RUNNING') {
+      timer.reset();
+      sessionState.status = 'READY';
+      sessionState.fouls = 0;
+      sessionState.timeMs = 0;
+      sessionState.timeFormatted = '00:00.000';
+      elOpTimerDigits.textContent = '00:00.000';
+      window.pistaBus.send('TIMER_RESET', { timeFormatted: '00:00.000' });
     }
 
     loadTeamFromQueue(next);
@@ -543,15 +554,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function publishArenaStatus() {
+    const allTeams = window.teamsManager.getAll();
     const q = getActiveQueue();
-    const curName = (sessionState.teamName || '').trim();
+    const hasTeams = allTeams && allTeams.length > 0;
+    const curName = hasTeams && sessionState.teamName !== '--' ? (sessionState.teamName || '').trim() : '';
     const curIdx = q.findIndex(t => (t?.name || '').toLowerCase() === curName.toLowerCase());
 
     let nextTeam = null;
-    if (curIdx !== -1 && curIdx + 1 < q.length) {
-      nextTeam = q.slice(curIdx + 1).find(t => !t.completed);
-    } else if (q.length > 0) {
-      nextTeam = q.find(t => !t.completed && (t?.name || '').toLowerCase() !== curName.toLowerCase());
+    if (hasTeams && curIdx !== -1 && curIdx + 1 < q.length) {
+      nextTeam = q.slice(curIdx + 1).find(t => !t.completed) || null;
+    } else if (hasTeams && q.length > 0 && !curName) {
+      nextTeam = q.find(t => !t.completed) || null;
     }
 
     const payload = {
@@ -563,7 +576,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     if (queueCurrentTeamText) queueCurrentTeamText.textContent = payload.equipe_atual || '--';
-    if (queueNextTeamText) queueNextTeamText.textContent = payload.equipe_proxima || 'Fim da fila';
+    if (queueNextTeamText) queueNextTeamText.textContent = hasTeams ? (payload.equipe_proxima || 'Fim da fila') : '--';
 
     if (arenaStatusBus) {
       arenaStatusBus.postMessage(payload);
@@ -639,21 +652,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     broadcastFullSync();
   });
 
-  // Alternar Rodada
-  roundBtn1.addEventListener('click', () => {
-    sessionState.round = 'Round 1';
+  // Alternar Rodada e posicionar automaticamente na primeira equipe da fila do round
+  function switchRoundAndSelectFirst(roundLabel) {
+    sessionState.round = roundLabel;
+    if (sessionState.status !== 'RUNNING') {
+      timer.reset();
+      sessionState.status = 'READY';
+      sessionState.fouls = 0;
+      sessionState.timeMs = 0;
+      sessionState.timeFormatted = '00:00.000';
+      elOpTimerDigits.textContent = '00:00.000';
+      window.pistaBus.send('TIMER_RESET', { timeFormatted: '00:00.000' });
+    }
     renderArenaQueueUI();
-    updateUI();
-    broadcastFullSync();
-    publishArenaStatus();
+    const q = getActiveQueue();
+    if (q && q.length > 0) {
+      const firstTeam = q[0];
+      loadTeamFromQueue(firstTeam);
+    } else {
+      updateUI();
+      broadcastFullSync();
+      publishArenaStatus();
+    }
+  }
+
+  roundBtn1.addEventListener('click', () => {
+    switchRoundAndSelectFirst('Round 1');
   });
 
   roundBtn2.addEventListener('click', () => {
-    sessionState.round = 'Round 2';
-    renderArenaQueueUI();
-    updateUI();
-    broadcastFullSync();
-    publishArenaStatus();
+    switchRoundAndSelectFirst('Round 2');
   });
 
   // Filtro de Busca de Equipes
@@ -1013,10 +1041,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  // Limpa caches locais residuais de equipes que não existem mais no D1
+  function reconcileLocalCachesWithTeams(allTeams) {
+    const validNames = new Set((allTeams || []).map(t => (t.name || '').trim().toLowerCase()).filter(Boolean));
+
+    // 1. Purga voltas antigas em localStorage de equipes removidas / D1 zerado
+    const currentRecords = getRecords();
+    const filteredRecords = validNames.size === 0
+      ? []
+      : currentRecords.filter(r => validNames.has((r.teamName || '').trim().toLowerCase()));
+    if (filteredRecords.length !== currentRecords.length) {
+      localStorage.setItem('torneio_anchieta_records', JSON.stringify(filteredRecords));
+    }
+
+    // 2. Purga ou filtra a fila da Arena em localStorage
+    if (validNames.size === 0) {
+      arenaQueueData = { round1: [], round2: [] };
+      localStorage.removeItem('torneio_arena_queue');
+    } else {
+      arenaQueueData.round1 = (arenaQueueData.round1 || []).filter(item => validNames.has((item.name || '').trim().toLowerCase()));
+      arenaQueueData.round2 = (arenaQueueData.round2 || []).filter(item => validNames.has((item.name || '').trim().toLowerCase()));
+      localStorage.setItem('torneio_arena_queue', JSON.stringify(arenaQueueData));
+    }
+  }
+
   // Inicialização Assíncrona Resiliente
   async function initOperator() {
-    await window.teamsManager.load();
-    
+    await window.teamsManager.load(true);
+    const allTeams = window.teamsManager.getAll();
+
     // Tenta carregar fila oficial salva
     try {
       const savedQ = localStorage.getItem('torneio_arena_queue');
@@ -1028,13 +1081,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     } catch (_) {}
 
-    const q = getActiveQueue();
-    const allTeams = window.teamsManager.getAll();
+    // Reconcilia caches locais com as equipes reais vindas da nuvem (D1)
+    reconcileLocalCachesWithTeams(allTeams);
 
-    if (q.length > 0) {
-      loadTeamFromQueue(q[0]);
-    } else if (allTeams.length > 0) {
-      selectTeam(allTeams[0]);
+    if (allTeams.length === 0) {
+      sessionState.teamId = '';
+      sessionState.teamName = '--';
+      sessionState.schoolName = 'Nenhuma equipe cadastrada';
+    } else {
+      const q = getActiveQueue();
+      if (q.length > 0) {
+        loadTeamFromQueue(q[0]);
+      } else {
+        selectTeam(allTeams[0]);
+      }
     }
 
     renderTeamList();

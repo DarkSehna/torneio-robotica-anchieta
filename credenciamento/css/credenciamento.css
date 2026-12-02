@@ -9,15 +9,18 @@
   padding: 0 20px;
 }
 
-/* Header & Logo */
+/* Header & Logo (Padronizado com cabeçalho azul institucional) */
 .cred-header {
-  background: #FFFFFF;
-  border-bottom: 2px solid var(--border-light);
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  border-bottom: 1px solid var(--color-primary-dark);
   padding: 12px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: var(--shadow-md);
 }
 
 .cred-brand {
@@ -27,24 +30,24 @@
 }
 
 .header-logo-img {
-  height: 42px;
+  height: 38px;
   max-width: 160px;
   object-fit: contain;
 }
 
 .cred-title-text h1 {
-  font-size: 1.15rem;
-  font-weight: 900;
-  color: var(--color-primary);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #FFFFFF;
   margin: 0;
   letter-spacing: -0.01em;
 }
 
 .cred-title-text p {
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: #94A3B8;
   margin: 2px 0 0;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Top Stats Cards */

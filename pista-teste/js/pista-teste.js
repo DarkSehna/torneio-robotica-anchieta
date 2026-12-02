@@ -4,7 +4,22 @@
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
-  await window.teamsManager.load();
+  await window.teamsManager.load(true);
+
+  // Purga sessões antigas da pista de teste para equipes que não existem mais no D1
+  try {
+    const validNames = new Set(window.teamsManager.getAll().map(t => (t.name || '').trim().toLowerCase()));
+    const rawSessions = localStorage.getItem('torneio_pista_teste_sessions');
+    if (rawSessions) {
+      const parsed = JSON.parse(rawSessions);
+      const filtered = validNames.size === 0
+        ? []
+        : parsed.filter(s => validNames.has((s.teamName || '').trim().toLowerCase()));
+      if (filtered.length !== parsed.length) {
+        localStorage.setItem('torneio_pista_teste_sessions', JSON.stringify(filtered));
+      }
+    }
+  } catch (_) {}
 
   // Elementos do DOM - Status e Arena
   const elCloudStatusBadge = document.getElementById('cloudStatusBadge');
@@ -70,10 +85,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 1. MONITORAMENTO DA ARENA & POLLING LEVE (~10s)
   // ==========================================================================
   function updateArenaState(data) {
+    const allTeams = window.teamsManager.getAll();
+    const hasTeams = allTeams && allTeams.length > 0;
+    const rawCur = (data.equipe_atual || data.equipeAtual || '').trim();
+    const rawNext = (data.equipe_proxima || data.equipeProxima || '').trim();
+    const validCur = hasTeams && allTeams.some(t => t.name.trim().toLowerCase() === rawCur.toLowerCase()) ? rawCur : '';
+    const validNext = hasTeams && allTeams.some(t => t.name.trim().toLowerCase() === rawNext.toLowerCase()) ? rawNext : '';
+
     arenaState = {
-      equipe_atual: data.equipe_atual || data.equipeAtual || '',
-      status_atual: data.status_atual || data.statusAtual || 'READY',
-      equipe_proxima: data.equipe_proxima || data.equipeProxima || '',
+      equipe_atual: validCur,
+      status_atual: validCur ? (data.status_atual || data.statusAtual || 'READY') : 'READY',
+      equipe_proxima: validNext,
       rodada: Number(data.rodada || 1)
     };
 

@@ -16,9 +16,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
 
   <!-- CSS Compartilhado e Específico -->
-  <link rel="stylesheet" href="../shared/css/design-tokens.css?v=20261126_v7">
-  <link rel="stylesheet" href="css/apuracao.css?v=20261126_v7">
-  <script src="../shared/js/auth-guard.js?v=20261126_v7"></script>
+  <link rel="stylesheet" href="../shared/css/design-tokens.css?v=20261202_v8">
+  <link rel="stylesheet" href="css/apuracao.css?v=20261202_v8">
+  <script src="../shared/js/auth-guard.js?v=20261202_v8"></script>
 </head>
 <body class="apuracao-body">
 
@@ -43,35 +43,34 @@
 
       <div class="apuracao-actions">
         <!-- Botão Voltar ao Hub Central -->
-        <a href="../index.html" class="btn-hub-nav" title="Voltar à Central do Torneio" style="display: inline-flex; align-items: center; gap: 6px; background: #FFFFFF; border: 1px solid var(--border-medium); color: var(--text-main); padding: 7px 14px; border-radius: var(--radius-md); text-decoration: none; font-size: 0.85rem; font-weight: 700; box-shadow: var(--shadow-sm); transition: all 0.2s;">
+        <a href="../index.html" class="btn-hub-nav" title="Voltar à Central do Torneio" style="display: inline-flex; align-items: center; gap: 5px; background: #FFFFFF; border: 1px solid var(--border-medium); color: var(--text-main); padding: 6px 12px; border-radius: var(--radius-md); text-decoration: none; font-size: 0.82rem; font-weight: 700; box-shadow: var(--shadow-sm); transition: all 0.2s;">
           <span>🏠 Início</span>
         </a>
 
         <!-- Atalho para o Ranking Geral do Circuito Anual -->
-        <a href="../circuito/index.html" class="btn-hub-nav" title="Abrir Ranking Geral do Circuito Intercolegial Anual" style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); color: #FFFFFF; padding: 7px 14px; border-radius: var(--radius-md); text-decoration: none; font-size: 0.82rem; font-weight: 800; transition: all 0.2s;">
-          <span>🌍 Ranking do Circuito</span>
+        <a href="../circuito/index.html" class="btn-hub-nav" title="Abrir Ranking Geral do Circuito Intercolegial Anual" style="display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); color: #FFFFFF; padding: 6px 12px; border-radius: var(--radius-md); text-decoration: none; font-size: 0.8rem; font-weight: 800; transition: all 0.2s;">
+          <span>🌍 Circuito</span>
         </a>
 
         <!-- Badge de Status do Telão do Pódio (BroadcastChannel) -->
-        <div id="podioTelaoBadge" class="badge-status cloud-offline" style="font-size: 0.78rem; padding: 6px 12px;" title="Status da janela de projeção HDMI do Pódio">
+        <div id="podioTelaoBadge" class="badge-status cloud-offline" style="font-size: 0.76rem; padding: 6px 10px;" title="Status da janela de projeção HDMI do Pódio">
           <span class="status-dot"></span>
-          <span id="podioTelaoText">Aguardando Telão do Pódio</span>
+          <span id="podioTelaoText">Telão Pódio</span>
         </div>
 
         <!-- Badge da Nuvem Cloudflare D1 -->
-        <div id="cloudStatusBadge" class="badge-status cloud-offline" style="font-size: 0.78rem; padding: 6px 12px;">
+        <div id="cloudStatusBadge" class="badge-status cloud-offline" style="font-size: 0.76rem; padding: 6px 10px;">
           <span class="status-dot"></span>
-          <span id="cloudStatusText">Verificando Nuvem...</span>
+          <span id="cloudStatusText">Nuvem...</span>
         </div>
 
-        <button type="button" id="btnRefreshData" class="btn-refresh">
-          🔄 Atualizar Dados
+        <button type="button" id="btnRefreshData" class="btn-refresh" style="padding: 6px 12px; font-size: 0.8rem;" title="Atualizar dados da nuvem">
+          🔄 Atualizar
         </button>
 
         <!-- Botão para Abrir o Telão Limpo do Pódio (Projeção HDMI) -->
-        <a href="telao-podio.html" target="_blank" id="btnOpenTelaoPodio" class="btn-ceremony btn-ceremony-gold" style="text-decoration: none;">
-          <span>🖥️ ABRIR TELÃO DO PÓDIO ↗</span>
-          <small class="btn-ceremony-sub">Projeção 100% Limpa para o Ginásio (HDMI)</small>
+        <a href="telao-podio.html" target="_blank" id="btnOpenTelaoPodio" class="btn-ceremony btn-ceremony-gold" style="text-decoration: none;" title="Abre projeção 100% limpa do Pódio para o Ginásio (HDMI)">
+          <span>🖥️ Telão do Pódio ↗</span>
         </a>
       </div>
     </div>
@@ -319,9 +318,9 @@
   </main>
 
   <!-- Scripts com Versionamento Anti-Cache -->
-  <script src="../config/regrasTorneio.js?v=20261126_v7"></script>
-  <script src="../shared/js/cloud-api.js?v=20261126_v7"></script>
-  <script src="../shared/js/teams-data.js?v=20261126_v7"></script>
-  <script src="js/apuracao.js?v=20261126_v7"></script>
+  <script src="../config/regrasTorneio.js?v=20261202_v8"></script>
+  <script src="../shared/js/cloud-api.js?v=20261202_v8"></script>
+  <script src="../shared/js/teams-data.js?v=20261202_v8"></script>
+  <script src="js/apuracao.js?v=20261202_v8"></script>
 </body>
 </html>

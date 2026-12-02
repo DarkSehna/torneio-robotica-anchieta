@@ -761,12 +761,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       window.teamsManager.teams = [];
       window.teamsManager.saveCache();
+      localStorage.removeItem('torneio_arena_queue');
+      localStorage.removeItem('torneio_pista_teste_sessions');
 
       if (window.cloudAPI) {
         btnResetTeamsOnly.disabled = true;
         btnResetTeamsOnly.textContent = '⏳ Limpando Equipes...';
         try {
           await window.cloudAPI.limparTodasEquipes();
+          await window.cloudAPI.salvarArenaStatus({ equipeAtual: '', statusAtual: 'READY', equipeProxima: '', rodada: 1 }).catch(() => {});
           alert('Sucesso! Todas as equipes foram removidas da nuvem e a lista está 100% vazia.');
         } catch (e) {
           alert('Equipes locais limpas. Erro ao limpar na nuvem: ' + e.message);
@@ -790,6 +793,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       localStorage.removeItem('corridas_pista_cache');
       localStorage.removeItem('paddock_evaluations_cache');
       localStorage.removeItem('torneio_minerva_votos');
+      localStorage.removeItem('torneio_arena_queue');
+      localStorage.removeItem('torneio_pista_teste_sessions');
 
       window.teamsManager.teams = [];
       window.teamsManager.saveCache();
@@ -799,6 +804,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         btnResetAllDefaults.textContent = '⏳ Executando Reset Total na Nuvem...';
         try {
           await window.cloudAPI.resetarTorneioCompleto();
+          await window.cloudAPI.salvarArenaStatus({ equipeAtual: '', statusAtual: 'READY', equipeProxima: '', rodada: 1 }).catch(() => {});
           alert('Sucesso absoluto! Todo o banco de dados na nuvem (equipes, corridas e avaliações) foi zerado para o início oficial do torneio.');
         } catch (e) {
           alert('Dados locais limpos. Erro no reset da nuvem: ' + e.message);

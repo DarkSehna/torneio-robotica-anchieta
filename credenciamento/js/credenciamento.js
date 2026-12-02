@@ -24,8 +24,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const cloudText = document.getElementById('cloudStatusText');
   const btnSyncCloud = document.getElementById('btnSyncCloud');
 
-  // Inicializa equipes
-  await window.teamsManager.load();
+  // Inicializa equipes sempre sincronizado com a nuvem e reconcilia fila local
+  await window.teamsManager.load(true);
+  if (window.teamsManager.getAll().length === 0) {
+    try { localStorage.removeItem('torneio_arena_queue'); } catch (_) {}
+  }
 
   // Verifica conectividade com D1
   checkCloudStatus();
@@ -110,7 +113,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const inspecaoClass = t.inspecao ? 'toggle-inspecao-ok' : 'toggle-inspecao-pending';
       const inspecaoLabel = t.inspecao ? '🤖 OK (25x25)' : '⚠️ Pendente (≤2kg)';
 
-      // Meta: Professor e Integrantes destacados com clareza
+      // Meta: Professor (e integrantes apenas se houver, sem texto residual de alunos não vinculados)
       const metaParts = [];
       if (t.professor) {
         metaParts.push(`👨‍🏫 <strong>Prof:</strong> ${escapeHtml(t.professor)}`);
@@ -120,8 +123,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (t.integrantes) {
         metaParts.push(`👥 <strong>Integrantes:</strong> ${escapeHtml(t.integrantes)}`);
-      } else {
-        metaParts.push(`👥 <em>Sem alunos vinculados</em>`);
       }
 
       const tr = document.createElement('tr');

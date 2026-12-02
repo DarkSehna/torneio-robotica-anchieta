@@ -216,10 +216,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!elCloudStatusBadge) return;
     if (online) {
       elCloudStatusBadge.className = 'badge-status cloud-online';
-      if (elCloudStatusText) elCloudStatusText.textContent = '🟢 Cloudflare D1 Sincronizado';
+      if (elCloudStatusText) elCloudStatusText.textContent = '🟢 Nuvem Online';
     } else {
       elCloudStatusBadge.className = 'badge-status cloud-offline';
-      if (elCloudStatusText) elCloudStatusText.textContent = '🟡 Modo Contingência Local';
+      if (elCloudStatusText) elCloudStatusText.textContent = '🟡 Modo Local';
     }
   }
 
@@ -436,6 +436,19 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (eligibleList.length > 0) {
             officialWinner = eligibleList[0];
             secondEligible = eligibleList[1] || null;
+          } else {
+            // Fallback quando há menos equipes avaliadas do que prêmios (< 8 equipes):
+            // prioriza quem recebeu menos troféus até o momento e depois o critério técnico
+            const trophyCounts = new Map();
+            awardedTeamsMap.forEach((_, k) => trophyCounts.set(k, (trophyCounts.get(k) || 0) + 1));
+            const fallbackSorted = [...rawSorted].sort((a, b) => {
+              const cA = trophyCounts.get(a.team.name.trim().toLowerCase()) || 0;
+              const cB = trophyCounts.get(b.team.name.trim().toLowerCase()) || 0;
+              if (cA !== cB) return cA - cB;
+              return meta.evalTiebreak(a, b);
+            });
+            officialWinner = fallbackSorted[0] || rawSorted[0];
+            secondEligible = fallbackSorted[1] || rawSorted[1] || null;
           }
         }
 
@@ -690,7 +703,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <div class="award-winner-box">
           <div class="award-winner-badge">🏆 Vencedor Oficial do Troféu</div>
           <div class="award-winner-title">${winner ? winner.team.name : '--'}</div>
-          <div class="award-winner-school">${winner ? `${winner.team.school} &bull; ${winner.team.category.includes('LEGO') ? 'LEGO' : 'MAKER'}` : '--'}</div>
+          <div class="award-winner-school">${winner ? `${winner.team.school} &bull; ${REGRAS?.categoriaUnica ? (REGRAS.nomeCategoriaUnica || 'Categoria Única') : (winner.team.category.includes('LEGO') ? 'LEGO' : 'MAKER')}` : '--'}</div>
 
           <div class="award-score-row">
             <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted);">Média Ponderada${meta.peso !== 1 ? ` (Peso ${meta.peso}x)` : ''}:</span>
@@ -1323,10 +1336,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!elPodioTelaoBadge || !elPodioTelaoText) return;
     if (isConnected) {
       elPodioTelaoBadge.className = 'badge-status cloud-online';
-      elPodioTelaoText.textContent = '🟢 Telão do Pódio Conectado';
+      elPodioTelaoText.textContent = '🟢 Telão Conectado';
     } else {
       elPodioTelaoBadge.className = 'badge-status cloud-offline';
-      elPodioTelaoText.textContent = '⚪ Aguardando Telão do Pódio';
+      elPodioTelaoText.textContent = '⚪ Telão Pódio';
     }
   }
 
@@ -1372,7 +1385,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     btnRefreshData.addEventListener('click', async () => {
       btnRefreshData.textContent = '⏳ Atualizando...';
       await loadData();
-      btnRefreshData.textContent = '🔄 Atualizar Dados';
+      btnRefreshData.textContent = '🔄 Atualizar';
     });
   }
 

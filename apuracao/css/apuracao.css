@@ -15,7 +15,7 @@ body.apuracao-body {
 .apuracao-header {
   background: var(--color-primary);
   color: #FFFFFF;
-  padding: 16px 28px;
+  padding: 12px 24px;
   box-shadow: var(--shadow-md);
   position: sticky;
   top: 0;
@@ -26,49 +26,71 @@ body.apuracao-body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
+  flex-wrap: nowrap;
+  gap: 12px;
 }
 
 .apuracao-brand {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .apuracao-title h1 {
-  font-size: 1.25rem;
+  font-size: 1.12rem;
   font-weight: 900;
   letter-spacing: -0.02em;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .apuracao-title p {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: #94A3B8;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .apuracao-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.apuracao-actions .badge-status,
+.apuracao-actions .btn-hub-nav,
+.apuracao-actions .btn-refresh,
+.apuracao-actions .btn-ceremony,
+.apuracao-actions .btn-lock-session {
+  white-space: nowrap;
+}
+
+@media (max-width: 1180px) {
+  .apuracao-header-top,
+  .apuracao-actions {
+    flex-wrap: wrap;
+  }
+  .apuracao-title h1,
+  .apuracao-title p {
+    white-space: normal;
+  }
 }
 
 .btn-ceremony {
   display: inline-flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 6px;
   background: linear-gradient(135deg, #F26522 0%, #E05412 100%);
   color: #FFFFFF;
   border: none;
-  padding: 9px 20px;
+  padding: 8px 14px;
   border-radius: var(--radius-md);
   font-weight: 800;
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(242, 101, 34, 0.35);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);

@@ -440,10 +440,11 @@ export default {
 
     const url = new URL(request.url);
     const path = url.pathname;
+    const respond = (data, status = 200) => jsonResponse(data, status, request);
 
     try {
       if (path === '/' && request.method === 'GET') {
-        return jsonResponse({
+        return respond({
           status: 'online',
           service: 'torneio-api',
           edicao: REGRAS_TORNEIO.edicao,
@@ -453,7 +454,7 @@ export default {
       }
 
       if (path === '/api/regras' && request.method === 'GET') {
-        return jsonResponse({ ok: true, regras: REGRAS_TORNEIO });
+        return respond({ ok: true, regras: REGRAS_TORNEIO });
       }
 
       // ======================================================================
@@ -465,11 +466,11 @@ export default {
           ? 'SELECT * FROM equipes ORDER BY id ASC'
           : 'SELECT id, equipe, escola, categoria, professor, checkin, inspecao FROM equipes ORDER BY id ASC';
         const { results } = await env.DB.prepare(sql).all();
-        return jsonResponse(results || [], 200, request);
+        return respond(results || [], 200);
       }
 
       if (path === '/api/equipes' && request.method === 'POST') {
-        if (!checkAdminAuth(request, env)) return jsonResponse({ ok: false, error: 'Acesso não autorizado (X-Admin-Token).' }, 401, request);
+        if (!checkAdminAuth(request, env)) return respond({ ok: false, error: 'Acesso não autorizado (X-Admin-Token).' }, 401);
         const body = await request.json();
         const lista = Array.isArray(body) ? body : [body];
         let count = 0;
@@ -509,40 +510,40 @@ export default {
           }
           count++;
         }
-        return jsonResponse({ ok: true, count });
+        return respond({ ok: true, count });
       }
 
       if ((path === '/api/equipes/status' || path.startsWith('/api/equipes/status/')) && (request.method === 'POST' || request.method === 'PATCH' || request.method === 'PUT')) {
         const body = await request.json();
         const nome = (body.equipe || body.name || '').trim();
-        if (!nome) return jsonResponse({ ok: false, error: 'Equipe não informada' }, 400);
+        if (!nome) return respond({ ok: false, error: 'Equipe não informada' }, 400);
 
         const updates = [];
         const binds = [];
         if (body.checkin !== undefined) { updates.push('checkin = ?'); binds.push(body.checkin ? 1 : 0); }
         if (body.inspecao !== undefined) { updates.push('inspecao = ?'); binds.push(body.inspecao ? 1 : 0); }
-        if (updates.length === 0) return jsonResponse({ ok: false, error: 'Nenhum campo de status enviado' }, 400);
+        if (updates.length === 0) return respond({ ok: false, error: 'Nenhum campo de status enviado' }, 400);
 
         binds.push(nome);
         await env.DB.prepare(`UPDATE equipes SET ${updates.join(', ')} WHERE LOWER(TRIM(equipe)) = LOWER(TRIM(?))`).bind(...binds).run();
-        return jsonResponse({ ok: true });
+        return respond({ ok: true });
       }
 
       if (path === '/api/equipes/limpar' && request.method === 'POST') {
-        if (!checkAdminAuth(request, env)) return jsonResponse({ ok: false, error: 'Acesso não autorizado (X-Admin-Token).' }, 401, request);
+        if (!checkAdminAuth(request, env)) return respond({ ok: false, error: 'Acesso não autorizado (X-Admin-Token).' }, 401);
         await env.DB.prepare('DELETE FROM equipes').run();
-        return jsonResponse({ ok: true });
+        return respond({ ok: true });
       }
 
       if (path.startsWith('/api/equipes/') && request.method === 'DELETE') {
-        if (!checkAdminAuth(request, env)) return jsonResponse({ ok: false, error: 'Acesso não autorizado (X-Admin-Token).' }, 401, request);
+        if (!checkAdminAuth(request, env)) return respond({ ok: false, error: 'Acesso não autorizado (X-Admin-Token).' }, 401);
         const param = decodeURIComponent(path.replace('/api/equipes/', ''));
         if (/^\d+$/.test(param)) {
           await env.DB.prepare('DELETE FROM equipes WHERE id = ?').bind(Number(param)).run();
         } else {
           await env.DB.prepare('DELETE FROM equipes WHERE LOWER(TRIM(equipe)) = LOWER(TRIM(?))').bind(param).run();
         }
-        return jsonResponse({ ok: true });
+        return respond({ ok: true });
       }
 
       // ======================================================================
@@ -550,7 +551,7 @@ export default {
       // ======================================================================
       if (path === '/api/arena/status' && request.method === 'GET') {
         const row = await env.DB.prepare('SELECT * FROM arena_status WHERE id = 1').first();
-        return jsonResponse({
+        return respond({
           ok: true,
           equipe_atual: row?.equipe_atual || '',
           status_atual: row?.status_atual || 'READY',
@@ -578,7 +579,7 @@ export default {
              atualizado_em = CURRENT_TIMESTAMP`
         ).bind(equipeAtual, statusAtual, equipeProxima, rodada).run();
 
-        return jsonResponse({ ok: true, equipe_atual: equipeAtual, status_atual: statusAtual, equipe_proxima: equipeProxima, rodada });
+        return respond({ ok: true, equipe_atual: equipeAtual, status_atual: statusAtual, equipe_proxima: equipeProxima, rodada });
       }
 
       // ======================================================================
@@ -586,7 +587,7 @@ export default {
       // ======================================================================
       if (path === '/api/corridas' && request.method === 'GET') {
         const { results } = await env.DB.prepare('SELECT * FROM corridas_pista ORDER BY timestamp DESC').all();
-        return jsonResponse(results || []);
+        return respond(results || []);
       }
 
       if (path === '/api/corridas' && request.method === 'POST') {
@@ -599,16 +600,16 @@ export default {
           const tempoMs = parseInt(c.tempo_ms ?? 0, 10);
 
           if (![1, 2].includes(rodada)) {
-            return jsonResponse({ ok: false, error: 'Rodada inválida (apenas 1 ou 2).' }, 400, request);
+            return respond({ ok: false, error: 'Rodada inválida (apenas 1 ou 2).' }, 400);
           }
           if (!['VALID', 'DNF', 'TIME_UP'].includes(status)) {
-            return jsonResponse({ ok: false, error: 'Status de corrida inválido.' }, 400, request);
+            return respond({ ok: false, error: 'Status de corrida inválido.' }, 400);
           }
           if (!Number.isInteger(infracoes) || infracoes < 0 || infracoes > 5) {
-            return jsonResponse({ ok: false, error: 'Infrações devem estar entre 0 e 5.' }, 400, request);
+            return respond({ ok: false, error: 'Infrações devem estar entre 0 e 5.' }, 400);
           }
           if (status === 'VALID' && (!Number.isInteger(tempoMs) || tempoMs <= 0 || tempoMs > 180000)) {
-            return jsonResponse({ ok: false, error: 'Tempo inválido para volta válida (1 a 180000 ms).' }, 400, request);
+            return respond({ ok: false, error: 'Tempo inválido para volta válida (1 a 180000 ms).' }, 400);
           }
 
           await env.DB.prepare(
@@ -626,14 +627,14 @@ export default {
             String(c.timestamp || new Date().toISOString()).slice(0, 40)
           ).run();
         }
-        return jsonResponse({ ok: true, count: lista.length }, 200, request);
+        return respond({ ok: true, count: lista.length }, 200);
       }
 
       if (path.startsWith('/api/corridas/') && request.method === 'DELETE') {
-        if (!checkAdminAuth(request, env)) return jsonResponse({ ok: false, error: 'Acesso não autorizado (X-Admin-Token).' }, 401, request);
+        if (!checkAdminAuth(request, env)) return respond({ ok: false, error: 'Acesso não autorizado (X-Admin-Token).' }, 401);
         const uuid = decodeURIComponent(path.replace('/api/corridas/', ''));
         await env.DB.prepare('DELETE FROM corridas_pista WHERE uuid = ?').bind(uuid).run();
-        return jsonResponse({ ok: true });
+        return respond({ ok: true });
       }
 
       // ======================================================================
@@ -641,7 +642,7 @@ export default {
       // ======================================================================
       if (path === '/api/avaliacoes' && request.method === 'GET') {
         const { results } = await env.DB.prepare('SELECT * FROM avaliacoes_juizes ORDER BY id DESC').all();
-        return jsonResponse(results || []);
+        return respond(results || []);
       }
 
       if (path === '/api/avaliacoes' && request.method === 'POST') {
@@ -656,7 +657,7 @@ export default {
           const bruto = REGRAS_TORNEIO.extrairNotaDeRegistro(body, crit.id);
           const validada = REGRAS_TORNEIO.validarNota(bruto);
           if (validada === null) {
-            return jsonResponse({
+            return respond({
               ok: false,
               error: `Nota inválida (${bruto}) para "${crit.premio}". Permitidos: ${REGRAS_TORNEIO.escalaNotas.map(n => n.valor).join(', ')}`
             }, 400);
@@ -693,17 +694,17 @@ export default {
           ts
         ).run();
 
-        return jsonResponse({ ok: true, notas: notasValidadas });
+        return respond({ ok: true, notas: notasValidadas });
       }
 
       if (path.startsWith('/api/avaliacoes/') && request.method === 'DELETE') {
-        if (!checkAdminAuth(request, env)) return jsonResponse({ ok: false, error: 'Acesso não autorizado (X-Admin-Token).' }, 401, request);
+        if (!checkAdminAuth(request, env)) return respond({ ok: false, error: 'Acesso não autorizado (X-Admin-Token).' }, 401);
         const idNum = parseInt(decodeURIComponent(path.replace('/api/avaliacoes/', '')), 10);
         if (!Number.isInteger(idNum) || idNum <= 0) {
-          return jsonResponse({ ok: false, error: 'ID de avaliação inválido.' }, 400, request);
+          return respond({ ok: false, error: 'ID de avaliação inválido.' }, 400);
         }
         await env.DB.prepare('DELETE FROM avaliacoes_juizes WHERE id = ?').bind(idNum).run();
-        return jsonResponse({ ok: true }, 200, request);
+        return respond({ ok: true }, 200);
       }
 
       // ======================================================================
@@ -723,9 +724,9 @@ export default {
               sugestoes.push({ sugestao: v.sugestao_nova.trim(), timestamp: v.timestamp });
             }
           }
-          return jsonResponse({ ok: true, total: votos.length, contagem, sugestoes });
+          return respond({ ok: true, total: votos.length, contagem, sugestoes });
         } catch (err) {
-          return jsonResponse({ ok: false, error: 'Tabela votos_nome ainda não criada no D1' }, 500);
+          return respond({ ok: false, error: 'Tabela votos_nome ainda não criada no D1' }, 500);
         }
       }
 
@@ -735,13 +736,13 @@ export default {
         const nomeEscolhido = cleanStr(body.nome_escolhido, 80);
         const sugestaoNova = cleanStr(body.sugestao_nova, 50);
         if (!nomeEscolhido && !sugestaoNova) {
-          return jsonResponse({ ok: false, error: 'Informe um nome candidato ou uma sugestão.' }, 400);
+          return respond({ ok: false, error: 'Informe um nome candidato ou uma sugestão.' }, 400);
         }
         const ts = new Date().toISOString();
         await env.DB.prepare(
           'INSERT INTO votos_nome (nome_escolhido, sugestao_nova, timestamp) VALUES (?, ?, ?)'
         ).bind(nomeEscolhido, sugestaoNova, ts).run();
-        return jsonResponse({ ok: true });
+        return respond({ ok: true });
       }
 
       // ======================================================================
@@ -759,7 +760,7 @@ export default {
         const avaliacoes = avRes.results || [];
         const rankingsOficiais = calcularRankingsOficiais(equipes, corridas, avaliacoes);
 
-        return jsonResponse({
+        return respond({
           edicao: REGRAS_TORNEIO.edicao,
           subtitulo: REGRAS_TORNEIO.subtituloEdicao,
           equipes,
@@ -769,9 +770,9 @@ export default {
         });
       }
 
-      return jsonResponse({ error: 'Rota não encontrada' }, 404);
+      return respond({ error: 'Rota não encontrada' }, 404);
     } catch (err) {
-      return jsonResponse({ error: err.message }, 500);
+      return respond({ error: err.message }, 500);
     }
   }
 };
