@@ -405,20 +405,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         return meta.evalTiebreak(a, b);
       });
 
-      let officialWinner = rawSorted[0] || null;
-      let secondEligible = rawSorted[1] || null;
+      const hasAnyEvaluation = rawSorted.some(c => (c.rubrics?.[meta.id]?.avg || 0) > 0);
+      const evaluatedSorted = rawSorted.filter(c => (c.rubrics?.[meta.id]?.avg || 0) > 0);
+
+      let officialWinner = hasAnyEvaluation ? (evaluatedSorted[0] || null) : null;
+      let secondEligible = hasAnyEvaluation ? (evaluatedSorted[1] || null) : null;
       const honorableMentions = [];
 
-      if (exclusivityRuleActive && rawSorted.length > 0) {
+      if (exclusivityRuleActive && hasAnyEvaluation && evaluatedSorted.length > 0) {
         const minervaWinner = minervaVotes[meta.id];
 
         if (minervaWinner) {
           // Se a comissão deu Voto de Minerva explícito nesta categoria, respeita a decisão
-          officialWinner = rawSorted.find(c => c.team.name === minervaWinner) || rawSorted[0];
+          officialWinner = evaluatedSorted.find(c => c.team.name === minervaWinner) || evaluatedSorted[0];
         } else {
-          // Busca a 1ª equipe elegível que ainda NÃO ganhou troféu na Pista nem em outro Paddock
+          // Busca a 1ª equipe avaliada elegível que ainda NÃO ganhou troféu na Pista nem em outro Paddock
           const eligibleList = [];
-          for (const cand of rawSorted) {
+          for (const cand of evaluatedSorted) {
             const key = cand.team.name.trim().toLowerCase();
             if (awardedTeamsMap.has(key)) {
               // Se ainda não escolhemos o vencedor oficial, esta equipe superou na nota mas já tem troféu -> Menção Honrosa!
@@ -441,14 +444,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             // prioriza quem recebeu menos troféus até o momento e depois o critério técnico
             const trophyCounts = new Map();
             awardedTeamsMap.forEach((_, k) => trophyCounts.set(k, (trophyCounts.get(k) || 0) + 1));
-            const fallbackSorted = [...rawSorted].sort((a, b) => {
+            const fallbackSorted = [...evaluatedSorted].sort((a, b) => {
               const cA = trophyCounts.get(a.team.name.trim().toLowerCase()) || 0;
               const cB = trophyCounts.get(b.team.name.trim().toLowerCase()) || 0;
               if (cA !== cB) return cA - cB;
               return meta.evalTiebreak(a, b);
             });
-            officialWinner = fallbackSorted[0] || rawSorted[0];
-            secondEligible = fallbackSorted[1] || rawSorted[1] || null;
+            officialWinner = fallbackSorted[0] || evaluatedSorted[0];
+            secondEligible = fallbackSorted[1] || evaluatedSorted[1] || null;
           }
         }
 
@@ -667,7 +670,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       const scoreNum = winner ? winner.rubrics[meta.id].avg : 0;
-      const tieExplain = winner ? meta.getTiebreakExplain(winner) : '--';
+      const tieExplain = winner ? meta.getTiebreakExplain(winner) : 'Aguardando notas dos juízes de Paddock';
 
       // Bloco HTML de Menção Honrosa (se houver equipe que tirou nota maior mas já levou outro prêmio)
       let honorableHtml = '';
@@ -702,8 +705,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         <div class="award-winner-box">
           <div class="award-winner-badge">🏆 Vencedor Oficial do Troféu</div>
-          <div class="award-winner-title">${winner ? winner.team.name : '--'}</div>
-          <div class="award-winner-school">${winner ? `${winner.team.school} &bull; ${REGRAS?.categoriaUnica ? (REGRAS.nomeCategoriaUnica || 'Categoria Única') : (winner.team.category.includes('LEGO') ? 'LEGO' : 'MAKER')}` : '--'}</div>
+          <div class="award-winner-title" style="${!winner ? 'color: var(--text-muted); font-size: 1.05rem;' : ''}">${winner ? winner.team.name : '⏳ Aguardando avaliações'}</div>
+          <div class="award-winner-school">${winner ? `${winner.team.school} &bull; ${REGRAS?.categoriaUnica ? (REGRAS.nomeCategoriaUnica || 'Categoria Única') : (winner.team.category.includes('LEGO') ? 'LEGO' : 'MAKER')}` : 'Nenhuma equipe avaliada nesta rubrica ainda'}</div>
 
           <div class="award-score-row">
             <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted);">Média Ponderada${meta.peso !== 1 ? ` (Peso ${meta.peso}x)` : ''}:</span>
@@ -834,10 +837,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         icon: meta.icon,
         singleRevealed: singleAwardRevealed,
         winner: {
-          name: winner ? winner.team.name : 'Sem Equipe',
+          name: winner ? winner.team.name : 'Aguardando avaliações',
           school: winner ? `${winner.team.school} • ${REGRAS?.categoriaUnica ? (REGRAS.nomeCategoriaUnica || 'Categoria Única') : winner.team.category}` : '--',
-          scoreText: hasScore ? `${winner.rubrics[routine.key].avg.toFixed(2)} ★` : 'Destaque Oficial ★',
-          detailText: winner ? meta.getTiebreakExplain(winner) : '--'
+          scoreText: hasScore ? `${winner.rubrics[routine.key].avg.toFixed(2)} ★` : '-- ★',
+          detailText: winner ? meta.getTiebreakExplain(winner) : 'Aguardando notas dos juízes'
         }
       };
     }
@@ -979,6 +982,13 @@ document.addEventListener('DOMContentLoaded', async () => {
               Próxima equipe elegível: <strong>${runnerUp.team.name}</strong> (${runnerUp.rubrics[routine.key].avg.toFixed(2)} ★)
             </div>
           ` : ''}
+        `;
+      } else {
+        copBackstageContent.innerHTML = `
+          <div style="color: #CBD5E1; font-size: 0.88rem; line-height: 1.5;">
+            <strong>⏳ Aguardando avaliações dos juízes de Paddock</strong> para esta rubrica.<br>
+            <span style="color: #94A3B8; font-size: 0.8rem;">Assim que pelo menos 1 equipe for avaliada, o vencedor oficial aparecerá aqui automaticamente.</span>
+          </div>
         `;
       }
     } else if (routine.type === 'TRACK_PODIUM') {

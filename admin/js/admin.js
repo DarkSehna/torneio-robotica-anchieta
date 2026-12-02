@@ -427,13 +427,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       }
 
+      const importedCount = pendingCsvTeams.length;
       renderTeamsTable();
       updateStats();
       btnModalConfirmCsv.disabled = false;
       btnModalConfirmCsv.textContent = '✅ Confirmar e Importar Equipes';
       closeModalCsv();
 
-      alert(`Sucesso! ${pendingCsvTeams.length} equipes foram importadas do formulário. Dados de CPF/documentos descartados pela política LGPD.`);
+      alert(`Sucesso! ${importedCount} equipe(s) foram importadas do formulário. Dados de CPF/documentos e menores descartados pela política LGPD.`);
     });
   }
 
