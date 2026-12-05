@@ -274,8 +274,10 @@ function calcularEstatisticaPistaEquipe(nomeEquipe, corridas) {
   const runs = (corridas || []).filter(
     c => (c.equipe || '').trim().toLowerCase() === (nomeEquipe || '').trim().toLowerCase()
   );
+  const maxFoulsDNF = Number(REGRAS_TORNEIO.regrasPista?.limiteFaltasDNF ?? 5);
+  const isRunDNF = (c) => String(c.status || '').toUpperCase() === 'DNF' || Number(c.infracoes || 0) >= maxFoulsDNF;
   const validRuns = runs
-    .filter(c => c.status === 'VALID' && Number(c.tempo_ms) > 0)
+    .filter(c => !isRunDNF(c) && String(c.status || '').toUpperCase() === 'VALID' && Number(c.tempo_ms) > 0)
     .sort((a, b) => {
       const dt = Number(a.tempo_ms) - Number(b.tempo_ms);
       return dt !== 0 ? dt : Number(a.infracoes || 0) - Number(b.infracoes || 0);
@@ -595,8 +597,8 @@ export default {
         const lista = Array.isArray(body) ? body : [body];
         for (const c of lista) {
           const rodada = parseInt(c.rodada ?? 1, 10);
-          const status = String(c.status || 'VALID').toUpperCase();
           const infracoes = parseInt(c.infracoes ?? 0, 10);
+          let status = String(c.status || 'VALID').toUpperCase();
           const tempoMs = parseInt(c.tempo_ms ?? 0, 10);
 
           if (![1, 2].includes(rodada)) {
@@ -607,6 +609,9 @@ export default {
           }
           if (!Number.isInteger(infracoes) || infracoes < 0 || infracoes > 5) {
             return respond({ ok: false, error: 'Infrações devem estar entre 0 e 5.' }, 400);
+          }
+          if (infracoes >= 5) {
+            status = 'DNF';
           }
           if (status === 'VALID' && (!Number.isInteger(tempoMs) || tempoMs <= 0 || tempoMs > 180000)) {
             return respond({ ok: false, error: 'Tempo inválido para volta válida (1 a 180000 ms).' }, 400);

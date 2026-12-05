@@ -106,7 +106,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const teamRuns = corridas.filter(c =>
       (c.equipe || '').trim().toLowerCase() === teamName.trim().toLowerCase()
     );
-    const validRuns = teamRuns.filter(c => c.status === 'VALID' && Number(c.tempo_ms) > 0);
+    const maxFoulsDNF = Number(REGRAS?.regrasPista?.limiteFaltasDNF ?? 5);
+    const isRunDNF = (c) => c.status === 'DNF' || Number(c.infracoes || 0) >= maxFoulsDNF;
+    const validRuns = teamRuns.filter(c => c.status === 'VALID' && Number(c.tempo_ms) > 0 && !isRunDNF(c));
     const r1 = teamRuns.find(c => Number(c.rodada) === 1);
     const r2 = teamRuns.find(c => Number(c.rodada) === 2);
 
@@ -120,7 +122,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let deltaEvolucao = 0;
     const pesoFaltaDelta = Number(REGRAS?.regrasPista?.pesoFaltaDeltaEvolucao ?? 5.0);
-    if (r1 && r2 && r1.status === 'VALID' && r2.status === 'VALID') {
+    if (r1 && r2 && r1.status === 'VALID' && r2.status === 'VALID' && !isRunDNF(r1) && !isRunDNF(r2)) {
       const diffSeg = (Number(r1.tempo_ms) - Number(r2.tempo_ms)) / 1000;
       const diffFaltas = (Number(r1.infracoes || 0) - Number(r2.infracoes || 0)) * pesoFaltaDelta;
       deltaEvolucao = Number((diffSeg + diffFaltas).toFixed(2));

@@ -196,6 +196,9 @@ class CloudflareTorneioAPI {
           rodadaNum = parseInt(c.rodada.replace(/\D/g, ''), 10) || 1;
         }
 
+        const infracoesNum = Number(c.infracoes ?? c.fouls ?? 0);
+        const statusFinal = infracoesNum >= 5 ? 'DNF' : (c.status || 'VALID');
+
         return {
           uuid: c.uuid || c.id || ('REC-' + Date.now().toString(36).toUpperCase()),
           equipe: c.equipe || c.teamName || c.nome || "Equipe",
@@ -203,8 +206,8 @@ class CloudflareTorneioAPI {
           categoria: c.categoria || c.category || "LEGO / Educacional",
           rodada: rodadaNum,
           tempo_ms: Number(c.tempo_ms ?? c.timeMs ?? 0),
-          infracoes: Number(c.infracoes ?? c.fouls ?? 0),
-          status: c.status || "VALID",
+          infracoes: infracoesNum,
+          status: statusFinal,
           timestamp: c.timestamp ? new Date(c.timestamp).toISOString() : new Date().toISOString()
         };
       });

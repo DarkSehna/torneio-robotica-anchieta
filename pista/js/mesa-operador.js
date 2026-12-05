@@ -714,12 +714,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   function handleFinish() {
     if (sessionState.status === 'STOPPED' && sessionState.timeMs === 0) return;
     timer.pause();
-    sessionState.status = 'FINISHED';
-    window.audioCues.playFinishAlarm(false);
-    window.pistaBus.send('TIMER_FINISH', {
-      timeMs: sessionState.timeMs,
-      timeFormatted: sessionState.timeFormatted
-    });
+    if (sessionState.fouls >= 5) {
+      sessionState.status = 'DNF';
+      window.audioCues.playFinishAlarm(true);
+      window.pistaBus.send('FOUL_UPDATE', { fouls: sessionState.fouls, isDNF: true });
+    } else {
+      sessionState.status = 'FINISHED';
+      window.audioCues.playFinishAlarm(false);
+      window.pistaBus.send('TIMER_FINISH', {
+        timeMs: sessionState.timeMs,
+        timeFormatted: sessionState.timeFormatted
+      });
+    }
     updateUI();
     publishArenaStatus();
   }
@@ -838,7 +844,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       timeMs: sessionState.timeMs,
       timeFormatted: sessionState.timeFormatted,
       fouls: sessionState.fouls,
-      status: sessionState.status === 'DNF' ? 'DNF' : (sessionState.status === 'TIME_UP' ? 'TIME_UP' : 'VALID'),
+      status: sessionState.fouls >= 5 ? 'DNF' : (sessionState.status === 'DNF' ? 'DNF' : (sessionState.status === 'TIME_UP' ? 'TIME_UP' : 'VALID')),
       recordedAt: new Date().toLocaleTimeString('pt-BR'),
       timestamp: Date.now(),
       synced: false // Pronto para a Fase 2 (Cloudflare D1)
@@ -956,7 +962,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     records.forEach(rec => {
       const tr = document.createElement('tr');
       let statusBadge = '<span class="status-badge-table valid">Válida</span>';
-      if (rec.status === 'DNF') {
+      if (rec.status === 'DNF' || Number(rec.fouls || 0) >= 5) {
         statusBadge = '<span class="status-badge-table dnf">DNF (5 Faltas)</span>';
       } else if (rec.status === 'TIME_UP') {
         statusBadge = '<span class="status-badge-table timeup">Tempo Esgotado</span>';
